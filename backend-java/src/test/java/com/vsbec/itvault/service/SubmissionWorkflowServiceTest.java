@@ -70,11 +70,11 @@ class SubmissionWorkflowServiceTest {
         student.setIsCoordinator(false);
 
         when(submissionRepository.findById(submissionId)).thenReturn(Optional.of(submission));
-        when(submissionRepository.save(any(TaskSubmission.class))).thenAnswer(inv -> inv.getArgument(0));
     }
 
     @Test
     void fullApprovalChainWorks() {
+        when(submissionRepository.save(any(TaskSubmission.class))).thenAnswer(inv -> inv.getArgument(0));
         when(userRepository.findById(coordinator.getId())).thenReturn(Optional.of(coordinator));
         when(userRepository.findById(advisor.getId())).thenReturn(Optional.of(advisor));
         when(userRepository.findById(hod.getId())).thenReturn(Optional.of(hod));
