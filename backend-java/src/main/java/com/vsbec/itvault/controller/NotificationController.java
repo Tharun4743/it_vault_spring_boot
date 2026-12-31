@@ -1,12 +1,15 @@
 package com.vsbec.itvault.controller;
 
 import com.vsbec.itvault.entity.Notification;
+import com.vsbec.itvault.entity.NotificationPreference;
 import com.vsbec.itvault.exception.ResourceNotFoundException;
+import com.vsbec.itvault.repository.NotificationPreferenceRepository;
 import com.vsbec.itvault.repository.NotificationRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -16,9 +19,12 @@ import java.util.UUID;
 public class NotificationController {
 
     private final NotificationRepository notificationRepository;
+    private final NotificationPreferenceRepository preferenceRepository;
 
-    public NotificationController(NotificationRepository notificationRepository) {
+    public NotificationController(NotificationRepository notificationRepository,
+                                  NotificationPreferenceRepository preferenceRepository) {
         this.notificationRepository = notificationRepository;
+        this.preferenceRepository = preferenceRepository;
     }
 
     @GetMapping
@@ -45,12 +51,30 @@ public class NotificationController {
     }
 
     @GetMapping("/preferences")
-    public ResponseEntity<Map<String, Object>> getPreferences() {
-        return ResponseEntity.ok(Map.of("email", true, "telegram", true, "push", true));
+    public ResponseEntity<NotificationPreference> getPreferences(Authentication auth) {
+        UUID userId = (UUID) auth.getPrincipal();
+        NotificationPreference pref = preferenceRepository.findById(userId).orElseGet(() -> {
+            NotificationPreference p = new NotificationPreference();
+            p.setUserId(userId);
+            return preferenceRepository.save(p);
+        });
+        return ResponseEntity.ok(pref);
     }
 
     @PutMapping("/preferences")
-    public ResponseEntity<Map<String, Object>> updatePreferences(@RequestBody Map<String, Object> body) {
-        return ResponseEntity.ok(Map.of("updated", true));
+    public ResponseEntity<NotificationPreference> updatePreferences(
+            @RequestBody Map<String, Boolean> body,
+            Authentication auth) {
+        UUID userId = (UUID) auth.getPrincipal();
+        NotificationPreference pref = preferenceRepository.findById(userId).orElseGet(() -> {
+            NotificationPreference p = new NotificationPreference();
+            p.setUserId(userId);
+            return p;
+        });
+        if (body.containsKey("email")) pref.setEmail(body.get("email"));
+        if (body.containsKey("telegram")) pref.setTelegram(body.get("telegram"));
+        if (body.containsKey("push")) pref.setPush(body.get("push"));
+        pref.setUpdatedAt(Instant.now());
+        return ResponseEntity.ok(preferenceRepository.save(pref));
     }
 }
