@@ -60,6 +60,15 @@ public class Task {
     @Column(name = "max_team_size")
     private Integer maxTeamSize = 5;
 
+    @Column(name = "backed_up_deadline")
+    private Instant backedUpDeadline;
+
+    @Column(name = "backup_file_path", length = 1000)
+    private String backupFilePath;
+
+    @Column(name = "backup_taken_at")
+    private Instant backupTakenAt;
+
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
         name = "task_classes",
@@ -112,4 +121,10 @@ public class Task {
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+    public Instant getBackedUpDeadline() { return backedUpDeadline; }
+    public void setBackedUpDeadline(Instant backedUpDeadline) { this.backedUpDeadline = backedUpDeadline; }
+    public String getBackupFilePath() { return backupFilePath; }
+    public void setBackupFilePath(String backupFilePath) { this.backupFilePath = backupFilePath; }
+    public Instant getBackupTakenAt() { return backupTakenAt; }
+    public void setBackupTakenAt(Instant backupTakenAt) { this.backupTakenAt = backupTakenAt; }
 }

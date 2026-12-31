@@ -5,7 +5,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name = "teaching_rooms")
+@Table(name = "peer_teaching_rooms")
 public class TeachingRoom {
 
     @Id
