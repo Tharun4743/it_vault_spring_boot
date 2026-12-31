@@ -1,5 +1,7 @@
 package com.vsbec.itvault.controller;
 
+import com.vsbec.itvault.entity.CodingTarget;
+import com.vsbec.itvault.repository.CodingTargetRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -13,20 +15,28 @@ import java.util.UUID;
 @RequestMapping("/api/leetcode")
 public class LeetCodeController {
 
+    private final CodingTargetRepository targetRepository;
+
+    public LeetCodeController(CodingTargetRepository targetRepository) {
+        this.targetRepository = targetRepository;
+    }
+
     @GetMapping("/targets")
-    public ResponseEntity<List<Map<String, Object>>> listTargets() {
-        return ResponseEntity.ok(List.of());
+    public ResponseEntity<List<CodingTarget>> listTargets() {
+        return ResponseEntity.ok(targetRepository.findByPlatformOrderByCreatedAtDesc("LEETCODE"));
     }
 
     @PostMapping("/targets")
     @PreAuthorize("hasAnyRole('SUPREME_ADMIN','HOD','CLASS_ADVISOR')")
-    public ResponseEntity<Map<String, Object>> createTarget(@RequestBody Map<String, Object> body) {
-        return ResponseEntity.ok(Map.of("created", true, "target", body));
+    public ResponseEntity<CodingTarget> createTarget(@RequestBody CodingTarget target) {
+        target.setPlatform("LEETCODE");
+        return ResponseEntity.ok(targetRepository.save(target));
     }
 
     @DeleteMapping("/targets/{id}")
     @PreAuthorize("hasAnyRole('SUPREME_ADMIN','HOD','CLASS_ADVISOR')")
     public ResponseEntity<Map<String, Object>> deleteTarget(@PathVariable UUID id) {
+        targetRepository.deleteById(id);
         return ResponseEntity.ok(Map.of("deleted", true, "id", id));
     }
 
@@ -44,36 +54,40 @@ public class LeetCodeController {
     @PostMapping("/export-backup")
     @PreAuthorize("hasAnyRole('SUPREME_ADMIN','HOD')")
     public ResponseEntity<Map<String, Object>> exportBackup() {
-        return ResponseEntity.ok(Map.of("exported", true, "timestamp", Instant.now().toString()));
+        return ResponseEntity.ok(Map.of("exported", true, "targets", targetRepository.findByPlatformOrderByCreatedAtDesc("LEETCODE").size()));
     }
 
     @GetMapping("/stats")
     public ResponseEntity<Map<String, Object>> stats() {
-        return ResponseEntity.ok(Map.of("total_solved", 0, "active_students", 0));
+        return ResponseEntity.ok(Map.of("targets_count", targetRepository.findByPlatformOrderByCreatedAtDesc("LEETCODE").size()));
     }
 
     @GetMapping("/progress/daily")
-    public ResponseEntity<List<Map<String, Object>>> dailyProgress() {
-        return ResponseEntity.ok(List.of());
+    public ResponseEntity<List<CodingTarget>> dailyProgress() {
+        return ResponseEntity.ok(targetRepository.findByPlatformOrderByCreatedAtDesc("LEETCODE"));
     }
 
     @GetMapping("/progress/weekly")
-    public ResponseEntity<List<Map<String, Object>>> weeklyProgress() {
-        return ResponseEntity.ok(List.of());
+    public ResponseEntity<List<CodingTarget>> weeklyProgress() {
+        return ResponseEntity.ok(targetRepository.findByPlatformOrderByCreatedAtDesc("LEETCODE"));
     }
 
     @GetMapping("/progress/my")
     public ResponseEntity<Map<String, Object>> myProgress() {
-        return ResponseEntity.ok(Map.of("solved", 0, "streak", 0));
+        return ResponseEntity.ok(Map.of("targets", targetRepository.findByPlatformOrderByCreatedAtDesc("LEETCODE")));
     }
 
     @GetMapping("/progress/student/{studentId}")
     public ResponseEntity<Map<String, Object>> studentProgress(@PathVariable UUID studentId) {
-        return ResponseEntity.ok(Map.of("student_id", studentId, "solved", 0));
+        return ResponseEntity.ok(Map.of("student_id", studentId, "targets", targetRepository.findByPlatformOrderByCreatedAtDesc("LEETCODE")));
     }
 
     @GetMapping({"/export/daily", "/export/weekly", "/export/weekly-detailed", "/export/incomplete"})
     public ResponseEntity<String> exportCsv() {
-        return ResponseEntity.ok("register_number,full_name,solved_count\n");
+        StringBuilder csv = new StringBuilder("title,target_count,due_date\n");
+        for (CodingTarget t : targetRepository.findByPlatformOrderByCreatedAtDesc("LEETCODE")) {
+            csv.append(t.getTitle()).append(",").append(t.getTargetCount()).append(",").append(t.getDueDate() == null ? "" : t.getDueDate()).append("\n");
+        }
+        return ResponseEntity.ok(csv.toString());
     }
 }

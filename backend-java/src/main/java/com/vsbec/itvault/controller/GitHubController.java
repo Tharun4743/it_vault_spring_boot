@@ -1,5 +1,8 @@
 package com.vsbec.itvault.controller;
 
+import com.vsbec.itvault.entity.CodingTarget;
+import com.vsbec.itvault.integration.GitHubSyncService;
+import com.vsbec.itvault.repository.CodingTargetRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -13,19 +16,31 @@ import java.util.UUID;
 @RequestMapping("/api")
 public class GitHubController {
 
+    private final CodingTargetRepository targetRepository;
+    private final GitHubSyncService gitHubSyncService;
+
+    public GitHubController(CodingTargetRepository targetRepository,
+                            GitHubSyncService gitHubSyncService) {
+        this.targetRepository = targetRepository;
+        this.gitHubSyncService = gitHubSyncService;
+    }
+
     @GetMapping("/github/daily-commits/date/{date}")
-    public ResponseEntity<List<Map<String, Object>>> dailyCommits(@PathVariable String date) {
-        return ResponseEntity.ok(List.of());
+    public ResponseEntity<List<CodingTarget>> dailyCommits(@PathVariable String date) {
+        return ResponseEntity.ok(targetRepository.findByPlatformOrderByCreatedAtDesc("GITHUB"));
     }
 
     @GetMapping("/github/progress/weekly")
-    public ResponseEntity<List<Map<String, Object>>> weeklyProgress() {
-        return ResponseEntity.ok(List.of());
+    public ResponseEntity<List<CodingTarget>> weeklyProgress() {
+        return ResponseEntity.ok(targetRepository.findByPlatformOrderByCreatedAtDesc("GITHUB"));
     }
 
     @GetMapping("/github/stats")
     public ResponseEntity<Map<String, Object>> stats() {
-        return ResponseEntity.ok(Map.of("total_commits", 0, "active_students", 0));
+        return ResponseEntity.ok(Map.of(
+                "targets_count", targetRepository.findByPlatformOrderByCreatedAtDesc("GITHUB").size(),
+                "token_configured", gitHubSyncService.isConfigured()
+        ));
     }
 
     @PostMapping("/github/sync/daily-commits/{studentId}")
@@ -34,29 +49,38 @@ public class GitHubController {
     }
 
     @GetMapping("/github/targets")
-    public ResponseEntity<List<Map<String, Object>>> listTargets() {
-        return ResponseEntity.ok(List.of());
+    public ResponseEntity<List<CodingTarget>> listTargets() {
+        return ResponseEntity.ok(targetRepository.findByPlatformOrderByCreatedAtDesc("GITHUB"));
     }
 
     @PostMapping("/github/targets")
     @PreAuthorize("hasAnyRole('SUPREME_ADMIN','HOD','CLASS_ADVISOR')")
-    public ResponseEntity<Map<String, Object>> createTarget(@RequestBody Map<String, Object> body) {
-        return ResponseEntity.ok(Map.of("created", true, "target", body));
+    public ResponseEntity<CodingTarget> createTarget(@RequestBody CodingTarget target) {
+        target.setPlatform("GITHUB");
+        return ResponseEntity.ok(targetRepository.save(target));
     }
 
     @DeleteMapping("/github/targets/{id}")
     @PreAuthorize("hasAnyRole('SUPREME_ADMIN','HOD','CLASS_ADVISOR')")
     public ResponseEntity<Map<String, Object>> deleteTarget(@PathVariable UUID id) {
+        targetRepository.deleteById(id);
         return ResponseEntity.ok(Map.of("deleted", true, "id", id));
     }
 
     @GetMapping("/coding/progress/combined")
     public ResponseEntity<Map<String, Object>> combinedProgress() {
-        return ResponseEntity.ok(Map.of("leetcode", List.of(), "github", List.of()));
+        return ResponseEntity.ok(Map.of(
+                "leetcode", targetRepository.findByPlatformOrderByCreatedAtDesc("LEETCODE"),
+                "github", targetRepository.findByPlatformOrderByCreatedAtDesc("GITHUB")
+        ));
     }
 
     @GetMapping({"/github/export/daily", "/github/export/weekly", "/github/export/weekly-detailed", "/github/export/incomplete", "/coding/export-excel"})
     public ResponseEntity<String> exportCsv() {
-        return ResponseEntity.ok("register_number,full_name,commits\n");
+        StringBuilder csv = new StringBuilder("title,target_count,due_date\n");
+        for (CodingTarget t : targetRepository.findByPlatformOrderByCreatedAtDesc("GITHUB")) {
+            csv.append(t.getTitle()).append(",").append(t.getTargetCount()).append(",").append(t.getDueDate() == null ? "" : t.getDueDate()).append("\n");
+        }
+        return ResponseEntity.ok(csv.toString());
     }
 }
