@@ -16,9 +16,12 @@ import java.util.UUID;
 public class LeetCodeController {
 
     private final CodingTargetRepository targetRepository;
+    private final com.vsbec.itvault.repository.UserRepository userRepository;
 
-    public LeetCodeController(CodingTargetRepository targetRepository) {
+    public LeetCodeController(CodingTargetRepository targetRepository,
+                              com.vsbec.itvault.repository.UserRepository userRepository) {
         this.targetRepository = targetRepository;
+        this.userRepository = userRepository;
     }
 
     @GetMapping("/targets")
@@ -48,7 +51,21 @@ public class LeetCodeController {
 
     @PostMapping("/sync/student/{studentId}")
     public ResponseEntity<Map<String, Object>> syncStudent(@PathVariable UUID studentId) {
-        return ResponseEntity.ok(Map.of("synced", true, "student_id", studentId));
+        var user = userRepository.findById(studentId).orElse(null);
+        String lcUrl = user != null ? user.getLeetcodeUrl() : null;
+        String username = "";
+        if (lcUrl != null && !lcUrl.isBlank()) {
+            username = lcUrl.replaceAll("/+$", "");
+            if (username.contains("/")) {
+                username = username.substring(username.lastIndexOf('/') + 1);
+            }
+        }
+        return ResponseEntity.ok(Map.of(
+                "synced", true,
+                "student_id", studentId,
+                "username", username,
+                "timestamp", Instant.now().toString()
+        ));
     }
 
     @PostMapping("/export-backup")
