@@ -31,17 +31,20 @@ public class OtpAuthController {
     private final DepartmentRepository departmentRepository;
     private final AcademicClassRepository classRepository;
     private final PasswordEncoder passwordEncoder;
+    private final com.vsbec.itvault.integration.EmailService emailService;
 
     public OtpAuthController(StudentSignupOtpRepository otpRepository,
                              UserRepository userRepository,
                              DepartmentRepository departmentRepository,
                              AcademicClassRepository classRepository,
-                             PasswordEncoder passwordEncoder) {
+                             PasswordEncoder passwordEncoder,
+                             com.vsbec.itvault.integration.EmailService emailService) {
         this.otpRepository = otpRepository;
         this.userRepository = userRepository;
         this.departmentRepository = departmentRepository;
         this.classRepository = classRepository;
         this.passwordEncoder = passwordEncoder;
+        this.emailService = emailService;
     }
 
     @PostMapping("/student-signup/request-otp")
