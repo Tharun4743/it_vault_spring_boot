@@ -18,9 +18,12 @@ import java.util.UUID;
 public class IndustryController {
 
     private final JobPostingRepository postingRepository;
+    private final com.vsbec.itvault.repository.JobApplicationRepository applicationRepository;
 
-    public IndustryController(JobPostingRepository postingRepository) {
+    public IndustryController(JobPostingRepository postingRepository,
+                              com.vsbec.itvault.repository.JobApplicationRepository applicationRepository) {
         this.postingRepository = postingRepository;
+        this.applicationRepository = applicationRepository;
     }
 
     @GetMapping("/postings")
@@ -111,7 +114,12 @@ public class IndustryController {
         return ResponseEntity.ok(Map.of("data", List.of()));
     }
 
-    @GetMapping({"/student/recommendations", "/student/applications", "/projects"})
+    @GetMapping("/student/applications")
+    public ResponseEntity<List<com.vsbec.itvault.entity.JobApplication>> myApplications(Authentication auth) {
+        return ResponseEntity.ok(applicationRepository.findByStudentIdOrderByCreatedAtDesc((UUID) auth.getPrincipal()));
+    }
+
+    @GetMapping({"/student/recommendations", "/projects"})
     public ResponseEntity<List<Map<String, Object>>> studentLists() {
         return ResponseEntity.ok(List.of());
     }
@@ -127,25 +135,44 @@ public class IndustryController {
     }
 
     @PostMapping("/postings/{id}/apply")
-    public ResponseEntity<Map<String, Object>> apply(@PathVariable UUID id) {
-        return ResponseEntity.ok(Map.of("applied", true, "posting_id", id));
+    public ResponseEntity<com.vsbec.itvault.entity.JobApplication> apply(@PathVariable UUID id, Authentication auth) {
+        UUID studentId = (UUID) auth.getPrincipal();
+        var existing = applicationRepository.findByPostingIdAndStudentId(id, studentId);
+        if (existing.isPresent()) {
+            return ResponseEntity.ok(existing.get());
+        }
+        var app = new com.vsbec.itvault.entity.JobApplication();
+        app.setPostingId(id);
+        app.setStudentId(studentId);
+        app.setStatus("APPLIED");
+        return ResponseEntity.ok(applicationRepository.save(app));
     }
 
     @DeleteMapping("/student/applications/{id}")
     public ResponseEntity<Map<String, Object>> withdrawApplication(@PathVariable UUID id) {
+        if (!applicationRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Application not found");
+        }
+        applicationRepository.deleteById(id);
         return ResponseEntity.ok(Map.of("withdrawn", true, "id", id));
     }
 
     @GetMapping({"/industry/postings/{id}/ranking", "/industry/postings/{id}/applications"})
     @PreAuthorize("hasAnyRole('INDUSTRY','INDUSTRY_HR','HR','SUPREME_ADMIN','HOD')")
-    public ResponseEntity<List<Map<String, Object>>> postingApplications(@PathVariable UUID id) {
-        return ResponseEntity.ok(List.of());
+    public ResponseEntity<List<com.vsbec.itvault.entity.JobApplication>> postingApplications(@PathVariable UUID id) {
+        return ResponseEntity.ok(applicationRepository.findByPostingIdOrderByCreatedAtDesc(id));
     }
 
     @PutMapping({"/industry/applications/{id}/status", "/industry/applications/{id}/interview", "/industry/applications/{id}/complete"})
     @PreAuthorize("hasAnyRole('INDUSTRY','INDUSTRY_HR','HR','SUPREME_ADMIN','HOD')")
-    public ResponseEntity<Map<String, Object>> updateApplication(@PathVariable UUID id, @RequestBody(required = false) Map<String, Object> body) {
-        return ResponseEntity.ok(Map.of("updated", true, "id", id));
+    public ResponseEntity<com.vsbec.itvault.entity.JobApplication> updateApplication(@PathVariable UUID id, @RequestBody(required = false) Map<String, String> body) {
+        var app = applicationRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Application not found"));
+        if (body != null) {
+            if (body.get("status") != null) app.setStatus(body.get("status"));
+            if (body.get("interview_notes") != null) app.setInterviewNotes(body.get("interview_notes"));
+        }
+        return ResponseEntity.ok(applicationRepository.save(app));
     }
 
     @GetMapping({"/industry/reports-preview/{reportType}", "/industry/reports/{reportType}", "/industry/reports-logs"})
