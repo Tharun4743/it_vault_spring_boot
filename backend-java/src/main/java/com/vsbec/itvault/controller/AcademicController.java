@@ -62,4 +62,20 @@ public class AcademicController {
         }
         return ResponseEntity.ok(classRepository.findAll());
     }
+
+    @PostMapping("/classes")
+    @PreAuthorize("hasAnyRole('SUPREME_ADMIN','HOD')")
+    public ResponseEntity<AcademicClass> createClass(@RequestBody AcademicClass academicClass) {
+        return ResponseEntity.ok(classRepository.save(academicClass));
+    }
+
+    @DeleteMapping("/classes/{id}")
+    @PreAuthorize("hasAnyRole('SUPREME_ADMIN','HOD')")
+    public ResponseEntity<Map<String, Object>> deleteClass(@PathVariable UUID id) {
+        if (!classRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Class not found");
+        }
+        classRepository.deleteById(id);
+        return ResponseEntity.ok(Map.of("deleted", true));
+    }
 }

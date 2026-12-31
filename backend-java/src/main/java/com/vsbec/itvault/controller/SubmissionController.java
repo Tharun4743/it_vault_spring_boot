@@ -70,4 +70,38 @@ public class SubmissionController {
     public ResponseEntity<List<SubmissionReview>> getReviews(@PathVariable UUID id) {
         return ResponseEntity.ok(workflowService.getReviews(id));
     }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<java.util.Map<String, Object>> deleteSubmission(@PathVariable UUID id) {
+        if (!submissionRepository.existsById(id)) {
+            throw new com.vsbec.itvault.exception.ResourceNotFoundException("Submission not found");
+        }
+        submissionRepository.deleteById(id);
+        return ResponseEntity.ok(java.util.Map.of("deleted", true));
+    }
+
+    public record BatchVerifyRequest(List<UUID> submissionIds, String status, String note) {}
+
+    @PostMapping("/batch-verify")
+    public ResponseEntity<java.util.Map<String, Object>> batchVerify(
+            @RequestBody BatchVerifyRequest request,
+            Authentication auth) {
+        UUID reviewerId = (UUID) auth.getPrincipal();
+        int updated = 0;
+        for (UUID sid : request.submissionIds()) {
+            workflowService.review(sid, reviewerId, request.status(), request.note());
+            updated++;
+        }
+        return ResponseEntity.ok(java.util.Map.of("updated", updated));
+    }
+
+    @PatchMapping("/{id}/unlock")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAnyRole('SUPREME_ADMIN','HOD','CLASS_ADVISOR')")
+    public ResponseEntity<TaskSubmission> unlock(@PathVariable UUID id) {
+        TaskSubmission sub = submissionRepository.findById(id)
+                .orElseThrow(() -> new com.vsbec.itvault.exception.ResourceNotFoundException("Submission not found"));
+        sub.setStatus("PENDING");
+        sub.setUpdatedAt(java.time.Instant.now());
+        return ResponseEntity.ok(submissionRepository.save(sub));
+    }
 }
