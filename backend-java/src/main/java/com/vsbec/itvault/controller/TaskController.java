@@ -64,6 +64,16 @@ public class TaskController {
         return ResponseEntity.ok(taskRepository.save(task));
     }
 
+    @PatchMapping("/{id}/reopen")
+    @PreAuthorize("hasAnyRole('SUPREME_ADMIN','HOD','CLASS_ADVISOR')")
+    public ResponseEntity<Task> reopenTask(@PathVariable UUID id) {
+        Task task = taskRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Task not found"));
+        task.setStatus("OPEN");
+        task.setUpdatedAt(Instant.now());
+        return ResponseEntity.ok(taskRepository.save(task));
+    }
+
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('SUPREME_ADMIN','HOD')")
     public ResponseEntity<Map<String, Object>> deleteTask(@PathVariable UUID id) {
