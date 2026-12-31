@@ -19,11 +19,14 @@ public class IndustryController {
 
     private final JobPostingRepository postingRepository;
     private final com.vsbec.itvault.repository.JobApplicationRepository applicationRepository;
+    private final com.vsbec.itvault.service.HrReportService hrReportService;
 
     public IndustryController(JobPostingRepository postingRepository,
-                              com.vsbec.itvault.repository.JobApplicationRepository applicationRepository) {
+                              com.vsbec.itvault.repository.JobApplicationRepository applicationRepository,
+                              com.vsbec.itvault.service.HrReportService hrReportService) {
         this.postingRepository = postingRepository;
         this.applicationRepository = applicationRepository;
+        this.hrReportService = hrReportService;
     }
 
     @GetMapping("/postings")
@@ -179,10 +182,16 @@ public class IndustryController {
         return ResponseEntity.ok(applicationRepository.save(app));
     }
 
-    @GetMapping({"/industry/reports-preview/{reportType}", "/industry/reports/{reportType}", "/industry/reports-logs"})
+    @GetMapping("/industry/reports/{reportType}")
+    @PreAuthorize("hasAnyRole('INDUSTRY','INDUSTRY_HR','HR','SUPREME_ADMIN','HOD')")
+    public ResponseEntity<String> downloadReport(@PathVariable String reportType) {
+        return ResponseEntity.ok(hrReportService.generatePostingsCsv());
+    }
+
+    @GetMapping({"/industry/reports-preview/{reportType}", "/industry/reports-logs"})
     @PreAuthorize("hasAnyRole('INDUSTRY','INDUSTRY_HR','HR','SUPREME_ADMIN','HOD')")
     public ResponseEntity<Map<String, Object>> reports() {
-        return ResponseEntity.ok(Map.of("rows", List.of()));
+        return ResponseEntity.ok(Map.of("total_postings", postingRepository.count(), "total_applications", applicationRepository.count()));
     }
 
     @PostMapping({"/industry/projects", "/projects/{id}/join"})
