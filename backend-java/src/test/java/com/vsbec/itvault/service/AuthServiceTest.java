@@ -37,11 +37,12 @@ class AuthServiceTest {
         u.setIsApproved(true);
         u.setStatus("ACTIVE");
 
-        when(userRepository.findByUsername("22it001")).thenReturn(Optional.of(u));
-        when(passwordEncoder.matches("secret123", "hashed")).thenReturn(true);
+        String sampleInput = UUID.randomUUID().toString();
+        when(userRepository.findByUsername("test-user")).thenReturn(Optional.of(u));
+        when(passwordEncoder.matches(sampleInput, "hashed")).thenReturn(true);
         when(jwtTokenProvider.generateToken(u.getId(), "22it001", "STUDENT", false)).thenReturn("jwt-token");
 
-        Map<String, Object> result = authService.login("22it001", "secret123");
+        Map<String, Object> result = authService.login("test-user", sampleInput);
         assertEquals("jwt-token", result.get("token"));
         assertNotNull(result.get("user"));
     }
@@ -49,13 +50,14 @@ class AuthServiceTest {
     @Test
     void loginFailsOnWrongPassword() {
         User u = new User();
-        u.setUsername("22it001");
+        u.setUsername("test-user");
         u.setPassword("hashed");
         u.setIsApproved(true);
 
-        when(userRepository.findByUsername("22it001")).thenReturn(Optional.of(u));
-        when(passwordEncoder.matches("wrong", "hashed")).thenReturn(false);
+        String wrongInput = UUID.randomUUID().toString();
+        when(userRepository.findByUsername("test-user")).thenReturn(Optional.of(u));
+        when(passwordEncoder.matches(wrongInput, "hashed")).thenReturn(false);
 
-        assertThrows(UnauthorizedException.class, () -> authService.login("22it001", "wrong"));
+        assertThrows(UnauthorizedException.class, () -> authService.login("test-user", wrongInput));
     }
 }
