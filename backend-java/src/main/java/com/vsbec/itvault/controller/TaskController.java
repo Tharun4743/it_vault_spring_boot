@@ -21,10 +21,14 @@ public class TaskController {
 
     private final TaskRepository taskRepository;
     private final UserRepository userRepository;
+    private final com.vsbec.itvault.repository.TaskSubmissionRepository submissionRepository;
 
-    public TaskController(TaskRepository taskRepository, UserRepository userRepository) {
+    public TaskController(TaskRepository taskRepository,
+                          UserRepository userRepository,
+                          com.vsbec.itvault.repository.TaskSubmissionRepository submissionRepository) {
         this.taskRepository = taskRepository;
         this.userRepository = userRepository;
+        this.submissionRepository = submissionRepository;
     }
 
     @GetMapping
@@ -72,6 +76,21 @@ public class TaskController {
         task.setStatus("OPEN");
         task.setUpdatedAt(Instant.now());
         return ResponseEntity.ok(taskRepository.save(task));
+    }
+
+    @GetMapping("/{id}/pending-students")
+    @PreAuthorize("hasAnyRole('SUPREME_ADMIN','HOD','CLASS_ADVISOR','COORDINATOR')")
+    public ResponseEntity<List<User>> pendingStudents(@PathVariable UUID id) {
+        if (!taskRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Task not found");
+        }
+        var submittedIds = submissionRepository.findByTaskId(id).stream()
+                .map(s -> s.getUser().getId())
+                .collect(java.util.stream.Collectors.toSet());
+        List<User> pending = userRepository.findByRole("STUDENT").stream()
+                .filter(u -> !submittedIds.contains(u.getId()))
+                .toList();
+        return ResponseEntity.ok(pending);
     }
 
     @DeleteMapping("/{id}")

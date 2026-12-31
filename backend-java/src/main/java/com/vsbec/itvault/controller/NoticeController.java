@@ -18,9 +18,12 @@ import java.util.UUID;
 public class NoticeController {
 
     private final NoticeRepository noticeRepository;
+    private final com.vsbec.itvault.integration.TelegramService telegramService;
 
-    public NoticeController(NoticeRepository noticeRepository) {
+    public NoticeController(NoticeRepository noticeRepository,
+                            com.vsbec.itvault.integration.TelegramService telegramService) {
         this.noticeRepository = noticeRepository;
+        this.telegramService = telegramService;
     }
 
     @GetMapping
@@ -65,6 +68,15 @@ public class NoticeController {
         existing.setIsPinned(!existing.getIsPinned());
         existing.setUpdatedAt(Instant.now());
         return ResponseEntity.ok(noticeRepository.save(existing));
+    }
+
+    @PostMapping("/{id}/broadcast")
+    @PreAuthorize("hasAnyRole('SUPREME_ADMIN','HOD','CLASS_ADVISOR')")
+    public ResponseEntity<Map<String, Object>> broadcast(@PathVariable UUID id) {
+        Notice notice = noticeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Notice not found"));
+        boolean sent = telegramService.sendMessage(null, "<b>" + notice.getTitle() + "</b>\n" + (notice.getContent() == null ? "" : notice.getContent()));
+        return ResponseEntity.ok(Map.of("sent", sent, "configured", telegramService.isConfigured()));
     }
 
     @DeleteMapping("/{id}")
