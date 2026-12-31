@@ -18,11 +18,17 @@ public class CodingAssessmentController {
 
     private final CodingAssessmentRepository assessmentRepository;
     private final com.vsbec.itvault.repository.CodingQuestionRepository questionRepository;
+    private final com.vsbec.itvault.repository.CodingAttemptRepository attemptRepository;
+    private final com.vsbec.itvault.repository.ProctorEventRepository proctorEventRepository;
 
     public CodingAssessmentController(CodingAssessmentRepository assessmentRepository,
-                                      com.vsbec.itvault.repository.CodingQuestionRepository questionRepository) {
+                                      com.vsbec.itvault.repository.CodingQuestionRepository questionRepository,
+                                      com.vsbec.itvault.repository.CodingAttemptRepository attemptRepository,
+                                      com.vsbec.itvault.repository.ProctorEventRepository proctorEventRepository) {
         this.assessmentRepository = assessmentRepository;
         this.questionRepository = questionRepository;
+        this.attemptRepository = attemptRepository;
+        this.proctorEventRepository = proctorEventRepository;
     }
 
     @GetMapping("/student/coding-assessments")
@@ -99,42 +105,59 @@ public class CodingAssessmentController {
 
     @GetMapping("/industry/coding-assessments/{id}/results")
     @PreAuthorize("hasAnyRole('INDUSTRY','INDUSTRY_HR','HR','SUPREME_ADMIN','HOD')")
-    public ResponseEntity<List<java.util.Map<String, Object>>> results(@PathVariable UUID id) {
-        return ResponseEntity.ok(List.of());
+    public ResponseEntity<List<com.vsbec.itvault.entity.CodingAttempt>> results(@PathVariable UUID id) {
+        return ResponseEntity.ok(attemptRepository.findByAssessmentIdOrderByStartedAtDesc(id));
     }
 
     @PostMapping("/student/coding-assessments/{id}/start")
-    public ResponseEntity<java.util.Map<String, Object>> start(@PathVariable UUID id) {
-        return ResponseEntity.ok(java.util.Map.of("started", true, "assessment_id", id));
+    public ResponseEntity<com.vsbec.itvault.entity.CodingAttempt> start(@PathVariable UUID id, Authentication auth) {
+        UUID studentId = (UUID) auth.getPrincipal();
+        var attempt = attemptRepository.findByAssessmentIdAndStudentId(id, studentId).orElseGet(() -> {
+            var a = new com.vsbec.itvault.entity.CodingAttempt();
+            a.setAssessmentId(id);
+            a.setStudentId(studentId);
+            a.setStatus("IN_PROGRESS");
+            return attemptRepository.save(a);
+        });
+        return ResponseEntity.ok(attempt);
     }
 
     @GetMapping("/student/coding-assessments/{id}/attempt")
-    public ResponseEntity<java.util.Map<String, Object>> attempt(@PathVariable UUID id) {
-        return ResponseEntity.ok(java.util.Map.of("assessment_id", id, "status", "IN_PROGRESS"));
+    public ResponseEntity<com.vsbec.itvault.entity.CodingAttempt> attempt(@PathVariable UUID id, Authentication auth) {
+        UUID studentId = (UUID) auth.getPrincipal();
+        return ResponseEntity.ok(attemptRepository.findByAssessmentIdAndStudentId(id, studentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Attempt not found")));
     }
 
     @PostMapping("/student/coding-assessments/draft")
-    public ResponseEntity<java.util.Map<String, Object>> saveDraft(@RequestBody java.util.Map<String, Object> body) {
-        return ResponseEntity.ok(java.util.Map.of("saved", true));
-    }
-
-    @PostMapping("/student/coding-assessments/run")
-    public ResponseEntity<java.util.Map<String, Object>> runCode(@RequestBody java.util.Map<String, Object> body) {
-        return ResponseEntity.ok(java.util.Map.of("executed", true));
-    }
-
-    @PostMapping("/student/coding-assessments/submit")
-    public ResponseEntity<java.util.Map<String, Object>> submitCode(@RequestBody java.util.Map<String, Object> body) {
-        return ResponseEntity.ok(java.util.Map.of("submitted", true));
+    public ResponseEntity<com.vsbec.itvault.entity.CodingAttempt> saveDraft(@RequestBody java.util.Map<String, String> body, Authentication auth) {
+        UUID assessmentId = UUID.fromString(body.get("assessment_id"));
+        UUID studentId = (UUID) auth.getPrincipal();
+        var attempt = attemptRepository.findByAssessmentIdAndStudentId(assessmentId, studentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Attempt not found"));
+        attempt.setDraftCode(body.get("code"));
+        return ResponseEntity.ok(attemptRepository.save(attempt));
     }
 
     @PostMapping("/student/coding-assessments/{id}/finish")
-    public ResponseEntity<java.util.Map<String, Object>> finish(@PathVariable UUID id) {
-        return ResponseEntity.ok(java.util.Map.of("finished", true, "assessment_id", id));
+    public ResponseEntity<com.vsbec.itvault.entity.CodingAttempt> finish(@PathVariable UUID id, Authentication auth) {
+        UUID studentId = (UUID) auth.getPrincipal();
+        var attempt = attemptRepository.findByAssessmentIdAndStudentId(id, studentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Attempt not found"));
+        attempt.setStatus("SUBMITTED");
+        attempt.setFinishedAt(Instant.now());
+        return ResponseEntity.ok(attemptRepository.save(attempt));
     }
 
     @PostMapping("/student/coding-assessments/proctor-event")
-    public ResponseEntity<java.util.Map<String, Object>> proctorEvent(@RequestBody java.util.Map<String, Object> body) {
-        return ResponseEntity.ok(java.util.Map.of("recorded", true));
+    public ResponseEntity<com.vsbec.itvault.entity.ProctorEvent> proctorEvent(@RequestBody java.util.Map<String, String> body, Authentication auth) {
+        var event = new com.vsbec.itvault.entity.ProctorEvent();
+        event.setStudentId((UUID) auth.getPrincipal());
+        if (body.get("assessment_id") != null && !body.get("assessment_id").isBlank()) {
+            event.setAssessmentId(UUID.fromString(body.get("assessment_id")));
+        }
+        event.setEventType(body.getOrDefault("event_type", "UNKNOWN"));
+        event.setDetails(body.get("details"));
+        return ResponseEntity.ok(proctorEventRepository.save(event));
     }
 }
