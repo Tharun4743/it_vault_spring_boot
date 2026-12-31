@@ -17,11 +17,17 @@ public class TelegramController {
     private static final String GROUP_CHAT_KEY = "telegram_group_chat_id";
     private final TelegramService telegramService;
     private final SystemSettingRepository settingRepository;
+    private final com.vsbec.itvault.repository.TaskRepository taskRepository;
+    private final com.vsbec.itvault.repository.TaskSubmissionRepository submissionRepository;
 
     public TelegramController(TelegramService telegramService,
-                              SystemSettingRepository settingRepository) {
+                              SystemSettingRepository settingRepository,
+                              com.vsbec.itvault.repository.TaskRepository taskRepository,
+                              com.vsbec.itvault.repository.TaskSubmissionRepository submissionRepository) {
         this.telegramService = telegramService;
         this.settingRepository = settingRepository;
+        this.taskRepository = taskRepository;
+        this.submissionRepository = submissionRepository;
     }
 
     @PostMapping("/set-group-chat")
@@ -43,9 +49,16 @@ public class TelegramController {
     @PostMapping("/send-group-summary")
     @PreAuthorize("hasAnyRole('SUPREME_ADMIN','HOD','CLASS_ADVISOR')")
     public ResponseEntity<Map<String, Object>> sendGroupSummary(@RequestBody(required = false) Map<String, String> body) {
-        String text = body != null ? body.getOrDefault("message", "VSBEC IT Vault daily summary") : "VSBEC IT Vault daily summary";
-        boolean sent = telegramService.sendMessage(null, text);
-        return ResponseEntity.ok(Map.of("sent", sent));
+        long openTasks = taskRepository.countByStatus("OPEN");
+        long verified = submissionRepository.countByStatus("VERIFIED");
+        long pending = submissionRepository.countByStatus("SUBMITTED");
+        String defaultMsg = "<b>VSBEC IT Vault Summary</b>\nOpen Tasks: " + openTasks
+                + "\nPending Review: " + pending
+                + "\nVerified: " + verified;
+        String text = body != null && body.get("message") != null ? body.get("message") : defaultMsg;
+        String chatId = settingRepository.findById(GROUP_CHAT_KEY).map(SystemSetting::getValue).orElse(null);
+        boolean sent = telegramService.sendMessage(chatId, text);
+        return ResponseEntity.ok(Map.of("sent", sent, "open_tasks", openTasks, "verified", verified));
     }
 
     @PostMapping("/send-deadline-alert")

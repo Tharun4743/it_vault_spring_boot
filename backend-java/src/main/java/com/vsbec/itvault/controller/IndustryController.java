@@ -111,7 +111,11 @@ public class IndustryController {
     @GetMapping({"/admin/skill-demand", "/admin/placement-funnel", "/analytics/institutional-skills-heatmap"})
     @PreAuthorize("hasAnyRole('SUPREME_ADMIN','HOD')")
     public ResponseEntity<Map<String, Object>> analytics() {
-        return ResponseEntity.ok(Map.of("data", List.of()));
+        return ResponseEntity.ok(Map.of(
+                "total_postings", postingRepository.count(),
+                "total_applications", applicationRepository.count(),
+                "open_postings", postingRepository.findByStatusOrderByCreatedAtDesc("OPEN").size()
+        ));
     }
 
     @GetMapping("/student/applications")
