@@ -131,4 +131,70 @@ public class OtpAuthController {
 
         return ResponseEntity.ok(Map.of("registered", true, "pending_approval", true));
     }
+
+    @PostMapping("/forgot-password/request-otp")
+    public ResponseEntity<Map<String, Object>> requestPasswordResetOtp(@RequestBody Map<String, String> body) {
+        String identifier = body.getOrDefault("username", body.get("email"));
+        if (identifier == null || identifier.isBlank()) {
+            throw new BadRequestException("username or email is required");
+        }
+        User user = userRepository.findByUsername(identifier)
+                .or(() -> userRepository.findByEmail(identifier))
+                .orElseThrow(() -> new BadRequestException("Account not found"));
+
+        String otp = String.format("%06d", RANDOM.nextInt(1_000_000));
+        StudentSignupOtp record = otpRepository.findByRegisterNumber(user.getUsername())
+                .orElseGet(StudentSignupOtp::new);
+        record.setRegisterNumber(user.getUsername());
+        record.setEmail(user.getEmail() == null ? "" : user.getEmail());
+        record.setFullName(user.getFullName());
+        record.setPasswordHash(user.getPassword());
+        record.setOtpCode(otp);
+        record.setAttempts(0);
+        record.setExpiresAt(Instant.now().plus(Duration.ofMinutes(10)));
+        record.setUpdatedAt(Instant.now());
+        otpRepository.save(record);
+
+        log.info("Generated password reset OTP for {}", user.getUsername());
+        return ResponseEntity.ok(Map.of("sent", true));
+    }
+
+    @PostMapping("/forgot-password/verify-otp")
+    public ResponseEntity<Map<String, Object>> verifyPasswordResetOtp(@RequestBody Map<String, String> body) {
+        String identifier = body.getOrDefault("username", body.get("email"));
+        String otp = body.get("otp");
+        StudentSignupOtp record = otpRepository.findByRegisterNumber(identifier)
+                .or(() -> otpRepository.findByEmail(identifier))
+                .orElseThrow(() -> new BadRequestException("OTP request not found"));
+        if (record.getExpiresAt().isBefore(Instant.now())) {
+            throw new BadRequestException("OTP has expired");
+        }
+        if (!record.getOtpCode().equals(otp)) {
+            throw new BadRequestException("Invalid OTP");
+        }
+        return ResponseEntity.ok(Map.of("verified", true));
+    }
+
+    @PostMapping("/forgot-password/reset")
+    public ResponseEntity<Map<String, Object>> resetPasswordWithOtp(@RequestBody Map<String, String> body) {
+        String identifier = body.getOrDefault("username", body.get("email"));
+        String otp = body.get("otp");
+        String newPassword = body.get("newPassword");
+        if (newPassword == null || newPassword.length() < 6) {
+            throw new BadRequestException("New password must be at least 6 characters");
+        }
+        StudentSignupOtp record = otpRepository.findByRegisterNumber(identifier)
+                .or(() -> otpRepository.findByEmail(identifier))
+                .orElseThrow(() -> new BadRequestException("OTP request not found"));
+        if (record.getExpiresAt().isBefore(Instant.now()) || !record.getOtpCode().equals(otp)) {
+            throw new BadRequestException("Invalid or expired OTP");
+        }
+        User user = userRepository.findByUsername(record.getRegisterNumber())
+                .orElseThrow(() -> new BadRequestException("User not found"));
+        user.setPassword(passwordEncoder.encode(newPassword));
+        user.setUpdatedAt(Instant.now());
+        userRepository.save(user);
+        otpRepository.delete(record);
+        return ResponseEntity.ok(Map.of("reset", true));
+    }
 }
