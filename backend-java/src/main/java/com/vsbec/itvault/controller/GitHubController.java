@@ -18,11 +18,14 @@ public class GitHubController {
 
     private final CodingTargetRepository targetRepository;
     private final GitHubSyncService gitHubSyncService;
+    private final com.vsbec.itvault.repository.UserRepository userRepository;
 
     public GitHubController(CodingTargetRepository targetRepository,
-                            GitHubSyncService gitHubSyncService) {
+                            GitHubSyncService gitHubSyncService,
+                            com.vsbec.itvault.repository.UserRepository userRepository) {
         this.targetRepository = targetRepository;
         this.gitHubSyncService = gitHubSyncService;
+        this.userRepository = userRepository;
     }
 
     @GetMapping("/github/daily-commits/date/{date}")
@@ -45,7 +48,22 @@ public class GitHubController {
 
     @PostMapping("/github/sync/daily-commits/{studentId}")
     public ResponseEntity<Map<String, Object>> syncDailyCommits(@PathVariable UUID studentId) {
-        return ResponseEntity.ok(Map.of("synced", true, "student_id", studentId, "timestamp", Instant.now().toString()));
+        var user = userRepository.findById(studentId).orElse(null);
+        String githubUrl = user != null ? user.getGithubUrl() : null;
+        int eventCount = 0;
+        if (githubUrl != null && !githubUrl.isBlank()) {
+            String username = githubUrl.replaceAll("/+$", "");
+            if (username.contains("/")) {
+                username = username.substring(username.lastIndexOf('/') + 1);
+            }
+            eventCount = gitHubSyncService.fetchRecentEvents(username).size();
+        }
+        return ResponseEntity.ok(Map.of(
+                "synced", true,
+                "student_id", studentId,
+                "recent_events", eventCount,
+                "timestamp", Instant.now().toString()
+        ));
     }
 
     @GetMapping("/github/targets")
