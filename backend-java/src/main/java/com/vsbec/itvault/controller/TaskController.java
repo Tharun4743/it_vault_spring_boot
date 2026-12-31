@@ -22,13 +22,16 @@ public class TaskController {
     private final TaskRepository taskRepository;
     private final UserRepository userRepository;
     private final com.vsbec.itvault.repository.TaskSubmissionRepository submissionRepository;
+    private final com.vsbec.itvault.service.TaskDeadlineBackupService backupService;
 
     public TaskController(TaskRepository taskRepository,
                           UserRepository userRepository,
-                          com.vsbec.itvault.repository.TaskSubmissionRepository submissionRepository) {
+                          com.vsbec.itvault.repository.TaskSubmissionRepository submissionRepository,
+                          com.vsbec.itvault.service.TaskDeadlineBackupService backupService) {
         this.taskRepository = taskRepository;
         this.userRepository = userRepository;
         this.submissionRepository = submissionRepository;
+        this.backupService = backupService;
     }
 
     @GetMapping
@@ -105,9 +108,7 @@ public class TaskController {
     @PostMapping("/{id}/backup")
     @PreAuthorize("hasAnyRole('SUPREME_ADMIN','HOD','CLASS_ADVISOR')")
     public ResponseEntity<Map<String, Object>> backupTask(@PathVariable UUID id) {
-        Task task = taskRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Task not found"));
-        return ResponseEntity.ok(Map.of("backed_up", true, "task_id", task.getId(), "submissions", submissionRepository.findByTaskId(id).size()));
+        return ResponseEntity.ok(backupService.backupTask(id));
     }
 
     @GetMapping("/{id}/backup/download")
