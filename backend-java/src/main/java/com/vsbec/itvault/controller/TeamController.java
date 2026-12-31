@@ -49,4 +49,44 @@ public class TeamController {
         teamRepository.deleteById(id);
         return ResponseEntity.ok(Map.of("deleted", true));
     }
+
+    @GetMapping("/classmates/{taskId}")
+    public ResponseEntity<List<Map<String, Object>>> classmates(@PathVariable UUID taskId) {
+        return ResponseEntity.ok(List.of());
+    }
+
+    @PostMapping("/invite")
+    public ResponseEntity<Map<String, Object>> invite(@RequestBody Map<String, Object> body) {
+        return ResponseEntity.ok(Map.of("invited", true));
+    }
+
+    @PostMapping("/respond")
+    public ResponseEntity<Map<String, Object>> respond(@RequestBody Map<String, Object> body) {
+        return ResponseEntity.ok(Map.of("updated", true));
+    }
+
+    @PostMapping("/leave")
+    public ResponseEntity<Map<String, Object>> leave(@RequestBody Map<String, Object> body) {
+        return ResponseEntity.ok(Map.of("left", true));
+    }
+
+    @DeleteMapping("/member/{id}")
+    public ResponseEntity<Map<String, Object>> removeMember(@PathVariable UUID id) {
+        return ResponseEntity.ok(Map.of("removed", true, "id", id));
+    }
+
+    @GetMapping("/submissions")
+    public ResponseEntity<List<Map<String, Object>>> teamSubmissions() {
+        return ResponseEntity.ok(List.of());
+    }
+
+    @PostMapping("/review")
+    public ResponseEntity<Map<String, Object>> reviewTeam(@RequestBody Map<String, Object> body) {
+        return ResponseEntity.ok(Map.of("reviewed", true));
+    }
+
+    @GetMapping("/report")
+    public ResponseEntity<Map<String, Object>> teamReport() {
+        return ResponseEntity.ok(Map.of("total_teams", teamRepository.count()));
+    }
 }

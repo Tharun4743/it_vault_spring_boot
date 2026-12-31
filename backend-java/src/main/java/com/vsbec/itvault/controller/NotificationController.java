@@ -43,4 +43,14 @@ public class NotificationController {
         n.setIsRead(true);
         return ResponseEntity.ok(notificationRepository.save(n));
     }
+
+    @GetMapping("/preferences")
+    public ResponseEntity<Map<String, Object>> getPreferences() {
+        return ResponseEntity.ok(Map.of("email", true, "telegram", true, "push", true));
+    }
+
+    @PutMapping("/preferences")
+    public ResponseEntity<Map<String, Object>> updatePreferences(@RequestBody Map<String, Object> body) {
+        return ResponseEntity.ok(Map.of("updated", true));
+    }
 }

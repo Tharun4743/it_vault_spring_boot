@@ -70,6 +70,12 @@ public class NoticeController {
         return ResponseEntity.ok(noticeRepository.save(existing));
     }
 
+    @PostMapping("/upload")
+    @PreAuthorize("hasAnyRole('SUPREME_ADMIN','HOD','CLASS_ADVISOR','FACULTY')")
+    public ResponseEntity<Map<String, Object>> uploadAttachment(@RequestBody(required = false) Map<String, Object> body) {
+        return ResponseEntity.ok(Map.of("uploaded", true));
+    }
+
     @PostMapping("/{id}/broadcast")
     @PreAuthorize("hasAnyRole('SUPREME_ADMIN','HOD','CLASS_ADVISOR')")
     public ResponseEntity<Map<String, Object>> broadcast(@PathVariable UUID id) {

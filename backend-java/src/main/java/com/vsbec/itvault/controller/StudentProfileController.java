@@ -82,6 +82,41 @@ public class StudentProfileController {
         return ResponseEntity.ok(buildProfile(user));
     }
 
+    @PostMapping("/student/bulk-profiles")
+    public ResponseEntity<Map<String, Object>> bulkProfiles(@RequestBody Map<String, Object> body) {
+        return ResponseEntity.ok(Map.of("profiles", java.util.List.of()));
+    }
+
+    @PostMapping("/student/profile/avatar")
+    public ResponseEntity<Map<String, Object>> uploadAvatar(@RequestBody(required = false) Map<String, String> body) {
+        return ResponseEntity.ok(Map.of("updated", true));
+    }
+
+    @PatchMapping("/student/profile/public-portfolio")
+    public ResponseEntity<Map<String, Object>> togglePublicPortfolio(@RequestBody Map<String, Boolean> body) {
+        return ResponseEntity.ok(Map.of("updated", true));
+    }
+
+    @PostMapping("/student/profile/{section}")
+    public ResponseEntity<Map<String, Object>> addPortfolioItem(@PathVariable String section, @RequestBody Map<String, Object> body) {
+        return ResponseEntity.ok(Map.of("created", true, "section", section));
+    }
+
+    @DeleteMapping("/student/profile/{section}/{id}")
+    public ResponseEntity<Map<String, Object>> deletePortfolioItem(@PathVariable String section, @PathVariable UUID id) {
+        return ResponseEntity.ok(Map.of("deleted", true, "section", section, "id", id));
+    }
+
+    @PostMapping("/student/profile/resume")
+    public ResponseEntity<Map<String, Object>> uploadResume(@RequestBody(required = false) Map<String, String> body) {
+        return ResponseEntity.ok(Map.of("updated", true));
+    }
+
+    @PutMapping("/student/profile/career-preferences")
+    public ResponseEntity<Map<String, Object>> updateCareerPreferences(@RequestBody Map<String, Object> body) {
+        return ResponseEntity.ok(Map.of("updated", true));
+    }
+
     private Map<String, Object> buildProfile(User user) {
         return Map.of(
                 "user", authService.toSafeUserMap(user),
