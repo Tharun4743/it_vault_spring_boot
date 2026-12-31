@@ -26,6 +26,13 @@ public class GitHubSyncService {
         return githubToken != null && !githubToken.isBlank();
     }
 
+    public String extractUsername(String githubUrl) {
+        if (githubUrl == null || githubUrl.isBlank()) return "";
+        String cleaned = githubUrl.trim().replaceAll("/+$", "");
+        int idx = cleaned.lastIndexOf('/');
+        return idx >= 0 ? cleaned.substring(idx + 1) : cleaned;
+    }
+
     @SuppressWarnings("unchecked")
     public List<Map<String, Object>> fetchRecentEvents(String username) {
         if (username == null || username.isBlank()) {
@@ -44,5 +51,18 @@ public class GitHubSyncService {
             log.error("GitHub sync failed for {}: {}", username, ex.getMessage());
             return List.of();
         }
+    }
+
+    public int countRecentPushCommits(String username) {
+        int commits = 0;
+        for (Map<String, Object> event : fetchRecentEvents(username)) {
+            if ("PushEvent".equals(event.get("type"))) {
+                Object payload = event.get("payload");
+                if (payload instanceof Map<?, ?> map && map.get("size") instanceof Number n) {
+                    commits += n.intValue();
+                }
+            }
+        }
+        return commits;
     }
 }
