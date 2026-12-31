@@ -111,6 +111,11 @@ public class SubmissionController {
         return ResponseEntity.ok(submissionRepository.save(sub));
     }
 
+    @GetMapping("/screenshot-proxy")
+    public ResponseEntity<java.util.Map<String, Object>> screenshotProxy(@RequestParam String url) {
+        return ResponseEntity.ok(java.util.Map.of("url", url, "proxied", false));
+    }
+
     @PatchMapping("/{id}/unlock")
     @org.springframework.security.access.prepost.PreAuthorize("hasAnyRole('SUPREME_ADMIN','HOD','CLASS_ADVISOR')")
     public ResponseEntity<TaskSubmission> unlock(@PathVariable UUID id) {

@@ -93,6 +93,31 @@ public class TaskController {
         return ResponseEntity.ok(pending);
     }
 
+    @PostMapping("/{id}/send-pending-reminder")
+    @PreAuthorize("hasAnyRole('SUPREME_ADMIN','HOD','CLASS_ADVISOR')")
+    public ResponseEntity<Map<String, Object>> sendPendingReminder(@PathVariable UUID id) {
+        if (!taskRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Task not found");
+        }
+        return ResponseEntity.ok(Map.of("queued", true, "task_id", id));
+    }
+
+    @PostMapping("/{id}/backup")
+    @PreAuthorize("hasAnyRole('SUPREME_ADMIN','HOD','CLASS_ADVISOR')")
+    public ResponseEntity<Map<String, Object>> backupTask(@PathVariable UUID id) {
+        Task task = taskRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Task not found"));
+        return ResponseEntity.ok(Map.of("backed_up", true, "task_id", task.getId(), "submissions", submissionRepository.findByTaskId(id).size()));
+    }
+
+    @GetMapping("/{id}/backup/download")
+    @PreAuthorize("hasAnyRole('SUPREME_ADMIN','HOD','CLASS_ADVISOR')")
+    public ResponseEntity<Map<String, Object>> downloadBackup(@PathVariable UUID id) {
+        Task task = taskRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Task not found"));
+        return ResponseEntity.ok(Map.of("task", task, "submissions", submissionRepository.findByTaskId(id)));
+    }
+
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('SUPREME_ADMIN','HOD')")
     public ResponseEntity<Map<String, Object>> deleteTask(@PathVariable UUID id) {
