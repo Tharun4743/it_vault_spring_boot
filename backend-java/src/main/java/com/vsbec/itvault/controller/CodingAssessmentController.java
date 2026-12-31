@@ -17,9 +17,12 @@ import java.util.UUID;
 public class CodingAssessmentController {
 
     private final CodingAssessmentRepository assessmentRepository;
+    private final com.vsbec.itvault.repository.CodingQuestionRepository questionRepository;
 
-    public CodingAssessmentController(CodingAssessmentRepository assessmentRepository) {
+    public CodingAssessmentController(CodingAssessmentRepository assessmentRepository,
+                                      com.vsbec.itvault.repository.CodingQuestionRepository questionRepository) {
         this.assessmentRepository = assessmentRepository;
+        this.questionRepository = questionRepository;
     }
 
     @GetMapping("/student/coding-assessments")
@@ -61,25 +64,36 @@ public class CodingAssessmentController {
 
     @GetMapping("/industry/coding-assessments/{id}/questions")
     @PreAuthorize("hasAnyRole('INDUSTRY','INDUSTRY_HR','HR','SUPREME_ADMIN','HOD')")
-    public ResponseEntity<List<java.util.Map<String, Object>>> listQuestions(@PathVariable UUID id) {
-        return ResponseEntity.ok(List.of());
+    public ResponseEntity<List<com.vsbec.itvault.entity.CodingQuestion>> listQuestions(@PathVariable UUID id) {
+        return ResponseEntity.ok(questionRepository.findByAssessmentIdOrderByCreatedAtAsc(id));
     }
 
     @PostMapping("/industry/coding-assessments/{id}/questions")
     @PreAuthorize("hasAnyRole('INDUSTRY','INDUSTRY_HR','HR','SUPREME_ADMIN','HOD')")
-    public ResponseEntity<java.util.Map<String, Object>> addQuestion(@PathVariable UUID id, @RequestBody java.util.Map<String, Object> body) {
-        return ResponseEntity.ok(java.util.Map.of("created", true, "assessment_id", id));
+    public ResponseEntity<com.vsbec.itvault.entity.CodingQuestion> addQuestion(@PathVariable UUID id, @RequestBody com.vsbec.itvault.entity.CodingQuestion question) {
+        question.setAssessmentId(id);
+        return ResponseEntity.ok(questionRepository.save(question));
     }
 
     @PutMapping("/industry/coding-assessments/{id}/questions/{questionId}")
     @PreAuthorize("hasAnyRole('INDUSTRY','INDUSTRY_HR','HR','SUPREME_ADMIN','HOD')")
-    public ResponseEntity<java.util.Map<String, Object>> updateQuestion(@PathVariable UUID id, @PathVariable UUID questionId, @RequestBody java.util.Map<String, Object> body) {
-        return ResponseEntity.ok(java.util.Map.of("updated", true, "question_id", questionId));
+    public ResponseEntity<com.vsbec.itvault.entity.CodingQuestion> updateQuestion(@PathVariable UUID id, @PathVariable UUID questionId, @RequestBody com.vsbec.itvault.entity.CodingQuestion body) {
+        var existing = questionRepository.findById(questionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Question not found"));
+        if (body.getTitle() != null) existing.setTitle(body.getTitle());
+        if (body.getDescription() != null) existing.setDescription(body.getDescription());
+        if (body.getDifficulty() != null) existing.setDifficulty(body.getDifficulty());
+        if (body.getStarterCode() != null) existing.setStarterCode(body.getStarterCode());
+        return ResponseEntity.ok(questionRepository.save(existing));
     }
 
     @DeleteMapping("/industry/coding-assessments/{id}/questions/{questionId}")
     @PreAuthorize("hasAnyRole('INDUSTRY','INDUSTRY_HR','HR','SUPREME_ADMIN','HOD')")
     public ResponseEntity<java.util.Map<String, Object>> deleteQuestion(@PathVariable UUID id, @PathVariable UUID questionId) {
+        if (!questionRepository.existsById(questionId)) {
+            throw new ResourceNotFoundException("Question not found");
+        }
+        questionRepository.deleteById(questionId);
         return ResponseEntity.ok(java.util.Map.of("deleted", true, "question_id", questionId));
     }
 
