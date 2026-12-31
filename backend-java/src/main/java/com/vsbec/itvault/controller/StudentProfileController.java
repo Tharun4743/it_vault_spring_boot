@@ -19,13 +19,16 @@ public class StudentProfileController {
 
     private final UserRepository userRepository;
     private final TaskSubmissionRepository submissionRepository;
+    private final com.vsbec.itvault.repository.StudentPortfolioItemRepository portfolioItemRepository;
     private final AuthService authService;
 
     public StudentProfileController(UserRepository userRepository,
                                     TaskSubmissionRepository submissionRepository,
+                                    com.vsbec.itvault.repository.StudentPortfolioItemRepository portfolioItemRepository,
                                     AuthService authService) {
         this.userRepository = userRepository;
         this.submissionRepository = submissionRepository;
+        this.portfolioItemRepository = portfolioItemRepository;
         this.authService = authService;
     }
 
@@ -98,12 +101,26 @@ public class StudentProfileController {
     }
 
     @PostMapping("/student/profile/{section}")
-    public ResponseEntity<Map<String, Object>> addPortfolioItem(@PathVariable String section, @RequestBody Map<String, Object> body) {
-        return ResponseEntity.ok(Map.of("created", true, "section", section));
+    public ResponseEntity<com.vsbec.itvault.entity.StudentPortfolioItem> addPortfolioItem(
+            @PathVariable String section,
+            @RequestBody Map<String, String> body,
+            Authentication auth) {
+        com.vsbec.itvault.entity.StudentPortfolioItem item = new com.vsbec.itvault.entity.StudentPortfolioItem();
+        item.setUserId((UUID) auth.getPrincipal());
+        item.setSection(section.toLowerCase());
+        item.setTitle(body.getOrDefault("title", body.getOrDefault("name", "Untitled")));
+        item.setSubtitle(body.get("subtitle"));
+        item.setUrl(body.get("url"));
+        item.setDetails(body.get("details"));
+        return ResponseEntity.ok(portfolioItemRepository.save(item));
     }
 
     @DeleteMapping("/student/profile/{section}/{id}")
     public ResponseEntity<Map<String, Object>> deletePortfolioItem(@PathVariable String section, @PathVariable UUID id) {
+        if (!portfolioItemRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Portfolio item not found");
+        }
+        portfolioItemRepository.deleteById(id);
         return ResponseEntity.ok(Map.of("deleted", true, "section", section, "id", id));
     }
 
