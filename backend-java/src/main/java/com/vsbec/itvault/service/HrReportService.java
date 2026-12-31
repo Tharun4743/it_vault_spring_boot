@@ -48,6 +48,17 @@ public class HrReportService {
         return csv.toString();
     }
 
+    public java.util.Map<String, Object> getPlacementFunnelSummary() {
+        long postings = postingRepository.count();
+        long openPostings = postingRepository.findByStatusOrderByCreatedAtDesc("OPEN").size();
+        long totalApps = applicationRepository.count();
+        return java.util.Map.of(
+                "total_postings", postings,
+                "open_postings", openPostings,
+                "total_applications", totalApps
+        );
+    }
+
     private String escape(String value) {
         if (value == null) return "";
         String cleaned = value.replace("\"", "\"\"");

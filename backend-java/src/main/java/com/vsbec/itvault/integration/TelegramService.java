@@ -30,6 +30,17 @@ public class TelegramService {
         return botToken != null && !botToken.isBlank();
     }
 
+    public String formatDailySummary(long openTasks, long pendingReview, long verified) {
+        return "<b>VSBEC IT Vault — Daily Summary</b>\n"
+                + "Open Tasks: " + openTasks + "\n"
+                + "Pending Review: " + pendingReview + "\n"
+                + "Verified Submissions: " + verified;
+    }
+
+    public String formatDeadlineAlert(String taskTitle, String deadline) {
+        return "<b>Deadline Alert</b>\nTask: " + taskTitle + "\nDue: " + deadline;
+    }
+
     public boolean sendMessage(String chatId, String text) {
         if (!isConfigured()) {
             log.warn("Telegram bot token is not configured; skipping notification");
