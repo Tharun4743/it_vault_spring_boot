@@ -18,23 +18,17 @@ public class AdminController {
 
     private final SystemSettingRepository settingRepository;
     private final UserRepository userRepository;
-    private final DepartmentRepository departmentRepository;
-    private final AcademicClassRepository classRepository;
-    private final TaskRepository taskRepository;
-    private final TaskSubmissionRepository submissionRepository;
+    private final com.vsbec.itvault.service.DbBackupService dbBackupService;
+    private final com.vsbec.itvault.service.StudentDirectoryService studentDirectoryService;
 
     public AdminController(SystemSettingRepository settingRepository,
                            UserRepository userRepository,
-                           DepartmentRepository departmentRepository,
-                           AcademicClassRepository classRepository,
-                           TaskRepository taskRepository,
-                           TaskSubmissionRepository submissionRepository) {
+                           com.vsbec.itvault.service.DbBackupService dbBackupService,
+                           com.vsbec.itvault.service.StudentDirectoryService studentDirectoryService) {
         this.settingRepository = settingRepository;
         this.userRepository = userRepository;
-        this.departmentRepository = departmentRepository;
-        this.classRepository = classRepository;
-        this.taskRepository = taskRepository;
-        this.submissionRepository = submissionRepository;
+        this.dbBackupService = dbBackupService;
+        this.studentDirectoryService = studentDirectoryService;
     }
 
     @GetMapping("/system-controls")
@@ -61,24 +55,12 @@ public class AdminController {
 
     @GetMapping("/export-db-snapshot")
     public ResponseEntity<Map<String, Object>> exportSnapshot() {
-        return ResponseEntity.ok(Map.of(
-                "timestamp", Instant.now().toString(),
-                "departments", departmentRepository.count(),
-                "classes", classRepository.count(),
-                "users", userRepository.count(),
-                "tasks", taskRepository.count(),
-                "submissions", submissionRepository.count()
-        ));
+        return ResponseEntity.ok(dbBackupService.createSnapshotSummary());
     }
 
     @PostMapping("/init-db")
     public ResponseEntity<Map<String, Object>> initDb() {
-        return ResponseEntity.ok(Map.of(
-                "initialized", true,
-                "departments", departmentRepository.count(),
-                "classes", classRepository.count(),
-                "users", userRepository.count()
-        ));
+        return ResponseEntity.ok(dbBackupService.createSnapshotSummary());
     }
 
     @PostMapping("/purge-old-screenshots")
@@ -88,8 +70,8 @@ public class AdminController {
 
     @PostMapping("/generate-student-directory")
     public ResponseEntity<Map<String, Object>> generateStudentDirectory() {
-        long students = userRepository.countByRole("STUDENT");
-        return ResponseEntity.ok(Map.of("generated", true, "student_count", students));
+        var dir = studentDirectoryService.generateDirectory();
+        return ResponseEntity.ok(Map.of("generated", true, "student_count", dir.size(), "students", dir));
     }
 
     @PostMapping("/fix-anomalous-data")
