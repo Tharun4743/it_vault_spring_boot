@@ -46,8 +46,11 @@ public class CloudinaryService {
     }
 
     public Map<String, Object> generateSignedUploadParams(String folder) {
+        return generateSignedUploadParams(folder, Instant.now().getEpochSecond());
+    }
+
+    Map<String, Object> generateSignedUploadParams(String folder, long timestamp) {
         String targetFolder = (folder == null || folder.isBlank()) ? "itvault" : folder.trim();
-        long timestamp = Instant.now().getEpochSecond();
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("folder", targetFolder);
         params.put("timestamp", timestamp);

@@ -27,15 +27,13 @@ class CloudinaryServiceTest {
     @Test
     void generatesSignedUploadParamsWhenConfigured() {
         CloudinaryService service = new CloudinaryService("demo-cloud", "12345", "secret-key");
-        var params = service.generateSignedUploadParams("submissions");
+        var params = service.generateSignedUploadParams("submissions", 1700000000L);
         assertEquals(true, params.get("configured"));
         assertEquals("demo-cloud", params.get("cloud_name"));
         assertEquals("12345", params.get("api_key"));
         assertEquals("submissions", params.get("folder"));
-        assertNotNull(params.get("timestamp"));
-        String sig = (String) params.get("signature");
-        assertNotNull(sig);
-        assertEquals(40, sig.length());
+        assertEquals(1700000000L, params.get("timestamp"));
+        assertEquals("d9d6b0d2044148a776c79a61d322fef87e515226", params.get("signature"));
     }
 
     @Test
