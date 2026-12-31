@@ -95,6 +95,22 @@ public class SubmissionController {
         return ResponseEntity.ok(java.util.Map.of("updated", updated));
     }
 
+    public record NotParticipatingRequest(UUID taskId, String reason) {}
+
+    @PostMapping("/not-participating")
+    public ResponseEntity<TaskSubmission> markNotParticipating(
+            @RequestBody NotParticipatingRequest request,
+            Authentication auth) {
+        UUID studentId = (UUID) auth.getPrincipal();
+        TaskSubmission sub = submissionRepository.findByTaskIdAndUserId(request.taskId(), studentId)
+                .orElseThrow(() -> new com.vsbec.itvault.exception.ResourceNotFoundException("Submission not found"));
+        sub.setNotParticipating(true);
+        sub.setNotParticipatingReason(request.reason());
+        sub.setStatus("NOT_PARTICIPATING");
+        sub.setUpdatedAt(java.time.Instant.now());
+        return ResponseEntity.ok(submissionRepository.save(sub));
+    }
+
     @PatchMapping("/{id}/unlock")
     @org.springframework.security.access.prepost.PreAuthorize("hasAnyRole('SUPREME_ADMIN','HOD','CLASS_ADVISOR')")
     public ResponseEntity<TaskSubmission> unlock(@PathVariable UUID id) {

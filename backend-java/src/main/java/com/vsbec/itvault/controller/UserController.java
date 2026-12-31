@@ -102,6 +102,54 @@ public class UserController {
         return ResponseEntity.ok(Map.of("reset", true));
     }
 
+    @PostMapping("/users")
+    @PreAuthorize("hasAnyRole('SUPREME_ADMIN','HOD','CLASS_ADVISOR')")
+    public ResponseEntity<Map<String, Object>> createUser(@RequestBody Map<String, String> body) {
+        String username = body.get("username");
+        String fullName = body.get("full_name");
+        String role = body.getOrDefault("role", "STUDENT");
+        String rawPassword = body.get("password");
+        if (username == null || fullName == null || rawPassword == null || rawPassword.length() < 6) {
+            throw new BadRequestException("username, full_name, and password (6+ chars) are required");
+        }
+        User user = new User();
+        user.setUsername(username);
+        user.setFullName(fullName);
+        user.setEmail(body.get("email"));
+        user.setRole(role);
+        user.setRegisterNumber(body.get("register_number"));
+        user.setPassword(passwordEncoder.encode(rawPassword));
+        user.setIsApproved(true);
+        user.setStatus("ACTIVE");
+        user.setCreatedAt(Instant.now());
+        user.setUpdatedAt(Instant.now());
+        return ResponseEntity.ok(authService.toSafeUserMap(userRepository.save(user)));
+    }
+
+    @PostMapping("/students/bulk")
+    @PreAuthorize("hasAnyRole('SUPREME_ADMIN','HOD','CLASS_ADVISOR')")
+    public ResponseEntity<Map<String, Object>> bulkCreateStudents(@RequestBody List<Map<String, String>> students) {
+        int created = 0;
+        for (Map<String, String> s : students) {
+            String username = s.getOrDefault("username", s.get("register_number"));
+            String rawPassword = s.get("password");
+            if (username == null || rawPassword == null || rawPassword.length() < 6) continue;
+            if (userRepository.findByUsername(username).isPresent()) continue;
+            User user = new User();
+            user.setUsername(username);
+            user.setRegisterNumber(s.getOrDefault("register_number", username));
+            user.setFullName(s.getOrDefault("full_name", username));
+            user.setEmail(s.get("email"));
+            user.setRole("STUDENT");
+            user.setPassword(passwordEncoder.encode(rawPassword));
+            user.setIsApproved(true);
+            user.setStatus("ACTIVE");
+            userRepository.save(user);
+            created++;
+        }
+        return ResponseEntity.ok(Map.of("created", created));
+    }
+
     @DeleteMapping("/users/{id}")
     @PreAuthorize("hasAnyRole('SUPREME_ADMIN','HOD')")
     public ResponseEntity<Map<String, Object>> deleteUser(@PathVariable UUID id) {
